@@ -4,7 +4,7 @@ import Navbar from '../Navbar/Navbar'
 import FeaturedProducts from '../FeaturedProducts/FeaturedProducts'
 import { motion, useAnimation, useInView } from "framer-motion";
 import LandingPage from '../LandingPage/LandingPage';
-import Contactus from '../contactus/Contactus';
+import Contactus from '../Contactus/Contactus';
 import GetNotified from '../GetNotified/GetNotified';
 
 export default function Home() {
