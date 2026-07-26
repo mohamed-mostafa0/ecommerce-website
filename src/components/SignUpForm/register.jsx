@@ -1,189 +1,205 @@
-import React, { useState } from 'react'
-import {useFormik} from 'formik'
-import * as yup from 'yup'
-import  axios  from "axios";
-import { useNavigate } from 'react-router-dom';
+import React, { useContext, useState } from "react";
+import { useFormik } from "formik";
+import * as yup from "yup";
+import axios from "axios";
+import { motion, AnimatePresence } from "framer-motion";
 import { MdEmail } from "react-icons/md";
-import { FaLock, FaPhoneAlt, FaUser } from "react-icons/fa";
-import { motion } from "framer-motion";
-import { TbXboxX } from "react-icons/tb";
+import { FaLock, FaPhoneAlt, FaUser, FaArrowRight } from "react-icons/fa";
+import { authContext } from "../../context/AuthContext";
+import { InputField, SocialLogin, NotificationCard } from "../signinAndSignupForm/AuthControls";
 
+export default function SignUpForm({ isSignUp, setIsSignUp: propsSetIsSignUp }) {
+  const authCtx = useContext(authContext) || {};
+  const setIsSignUp = propsSetIsSignUp || authCtx.setIsSignUp;
 
+  const [submitted, setSubmitted] = useState(false);
+  const [errMsg, setErrMsg] = useState(null);
+  const [loading, setLoading] = useState(false);
 
+  async function submit(values) {
+    setLoading(true);
+    setErrMsg(null);
+    try {
+      await axios.post("https://ecommerce.routemisr.com/api/v1/auth/signup", values);
+      setSubmitted(true);
+      setErrMsg(null);
 
-export default function SignUpForm({isSignUp , setIsSignUp}) {
-
-    const navigate = useNavigate()
-
-    const [submitted, setsubmitted] = useState(null)
-    const [errMsg, seterrMsg] = useState(null)
-
-    async function submit (values){
-        const res = await axios.post('https://ecommerce.routemisr.com/api/v1/auth/signup',values)
-        .then(
-            function(x){
-                setsubmitted(true)
-                seterrMsg(false)
-                setIsSignUp(false)
-                console.log(isSignUp);
-                
-
-                setTimeout(() => {
-                    // navigate('/signin')
-                },1000)
-
-                
-            }
-        ).catch(
-            function(x){
-                setsubmitted(false)
-                seterrMsg(x.response.data.message)             
-            }
-        )
+      setTimeout(() => {
+        if (setIsSignUp) setIsSignUp(false);
+      }, 1500);
+    } catch (x) {
+      setSubmitted(false);
+      setErrMsg(x.response?.data?.message || x.message || "Unable to register membership at this time. Please check your inputs.");
+    } finally {
+      setLoading(false);
     }
+  }
 
-const registerationFormik =  useFormik({
-    initialValues:{
-        name:"",
-        email:"",
-        phone:"",
-        password:"",
-        rePassword:""
+  const registrationFormik = useFormik({
+    initialValues: {
+      name: "",
+      email: "",
+      phone: "",
+      password: "",
+      rePassword: "",
     },
-    onSubmit:submit
+    onSubmit: submit,
+    validationSchema: yup.object().shape({
+      name: yup.string().min(3, "Name must contain at least 3 characters").max(30, "Name must not exceed 30 characters").required("Full name is required"),
+      email: yup.string().email("Please enter a valid email address").required("Email address is required"),
+      password: yup.string().min(6, "Password must be at least 6 characters").required("Password is required"),
+      phone: yup.string().matches(/^01[0125][0-9]{8}$/, "Please input a valid Egyptian mobile number").required("Mobile phone number is required"),
+      rePassword: yup.string().oneOf([yup.ref("password")], "Confirmation password must match password").required("Please confirm your password"),
+    }),
+  });
 
-    ,validationSchema:yup.object().shape({
-        name:yup.string().min(3,"name must contain at least 3 characters").max(30,"name must not exceed 30 characters"),
-        email:yup.string().email('please enter a valid email'),
-        password:yup.string().min(6,"passowrd must be at least 6 characters"),
-        phone:yup.string().matches(/^01[0125][0-9]{8}$/ , 'please write an egyption phone number'),
-        rePassword:yup.string().oneOf([yup.ref('password')] , 'Confirm password must match password')
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: 20 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -20 }}
+      transition={{ duration: 0.4 }}
+      className="w-full max-w-md mx-auto py-2"
+    >
+      <div className="mb-8 text-left">
+        <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-neutral-400 font-extrabold block mb-1">
+          VELORA MEMBERSHIP APPLICATION
+        </span>
+        <h2 className="text-3xl sm:text-4xl font-serif font-extrabold tracking-tight text-[#111111] leading-tight">
+          Create VELORA Account
+        </h2>
+        <p className="text-neutral-500 text-xs sm:text-sm mt-2 leading-relaxed font-light">
+          Join an exclusive community of luxury fashion connoisseurs. Experience expedited atelier fulfillment, dedicated advisory, and season previews.
+        </p>
+      </div>
 
+      <SocialLogin />
 
-    })
-})
+      <form onSubmit={registrationFormik.handleSubmit} className="space-y-4" noValidate>
+        <AnimatePresence>
+          {submitted && (
+            <NotificationCard
+              type="success"
+              message="Account created successfully! Switching to sign-in terminal..."
+              onClose={() => setSubmitted(false)}
+            />
+          )}
+          {errMsg && (
+            <NotificationCard
+              type="error"
+              message={errMsg}
+              onClose={() => setErrMsg(null)}
+            />
+          )}
+        </AnimatePresence>
 
-  return <>
-  
+        <InputField
+          id="signup-name"
+          name="name"
+          type="text"
+          label="Full Legal / Studio Name"
+          placeholder="e.g., Julian Vance"
+          icon={FaUser}
+          value={registrationFormik.values.name}
+          onChange={registrationFormik.handleChange}
+          onBlur={registrationFormik.handleBlur}
+          error={registrationFormik.errors.name}
+          touched={registrationFormik.touched.name}
+        />
 
-   <div className="w-1/2 flex flex-col items-center justify-center p-8">
-            <h1 className="text-3xl font-bold mb-6">Sign Up</h1>
+        <InputField
+          id="signup-email"
+          name="email"
+          type="email"
+          label="Email Address"
+          placeholder="vance@velora.com"
+          icon={MdEmail}
+          value={registrationFormik.values.email}
+          onChange={registrationFormik.handleChange}
+          onBlur={registrationFormik.handleBlur}
+          error={registrationFormik.errors.email}
+          touched={registrationFormik.touched.email}
+        />
 
-        <form  onSubmit={registerationFormik.handleSubmit}>
+        <InputField
+          id="signup-phone"
+          name="phone"
+          type="tel"
+          label="Mobile Contact (Egypt)"
+          placeholder="010XXXXXXXX"
+          icon={FaPhoneAlt}
+          value={registrationFormik.values.phone}
+          onChange={registrationFormik.handleChange}
+          onBlur={registrationFormik.handleBlur}
+          error={registrationFormik.errors.phone}
+          touched={registrationFormik.touched.phone}
+        />
 
-        {submitted? <div class="p-4 mb-4 text-sm text-green-800 rounded-lg bg-green-50 dark:bg-gray-800 dark:text-green-400 text-center" role="alert">
-       <span class="font-medium ">Account Created Successfully</span> 
-        </div>: ''}
+        <InputField
+          id="signup-password"
+          name="password"
+          type="password"
+          label="Security Password"
+          placeholder="Minimum 6 characters"
+          icon={FaLock}
+          value={registrationFormik.values.password}
+          onChange={registrationFormik.handleChange}
+          onBlur={registrationFormik.handleBlur}
+          error={registrationFormik.errors.password}
+          touched={registrationFormik.touched.password}
+        />
 
-        {errMsg? <div class="p-4 mb-4 text-sm text-red-800 rounded-lg bg-red-50 dark:bg-gray-800 dark:text-red-400 text-center" role="alert">
-          <span class="font-medium ">{errMsg}</span> 
+        <InputField
+          id="signup-repassword"
+          name="rePassword"
+          type="password"
+          label="Confirm Security Password"
+          placeholder="Re-type your security token"
+          icon={FaLock}
+          value={registrationFormik.values.rePassword}
+          onChange={registrationFormik.handleChange}
+          onBlur={registrationFormik.handleBlur}
+          error={registrationFormik.errors.rePassword}
+          touched={registrationFormik.touched.rePassword}
+        />
+
+        <div className="pt-3">
+          <motion.button
+            type="submit"
+            disabled={loading}
+            whileHover={{ scale: 1.02, y: -1 }}
+            whileTap={{ scale: 0.98 }}
+            className="w-full h-14 bg-[#111111] text-white rounded-2xl font-extrabold text-xs uppercase tracking-[0.15em] shadow-[0_10px_25px_rgba(0,0,0,0.15)] hover:bg-neutral-800 transition-all flex items-center justify-center gap-3 cursor-pointer disabled:opacity-70 disabled:pointer-events-none"
+          >
+            {loading ? (
+              <span className="flex items-center gap-2 font-mono">
+                <span className="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                Registering Profile...
+              </span>
+            ) : (
+              <>
+                <span>Create Account</span>
+                <FaArrowRight className="text-[#E8DCCF] text-xs" />
+              </>
+            )}
+          </motion.button>
         </div>
-        : ''}
-        <div className={`flex items-center w-80 bg-gray-200 rounded-full px-4 py-3 mb-4 ${registerationFormik.errors.name && registerationFormik.touched.name ? "border-red-600 border-1":"border-gray-200 border-1" }`} >
-              <FaUser className="text-gray-400 mr-3" />
-              <input
-                name="name"
-                id="name"
-                type="text"
-                placeholder="Name"
-                className={`bg-transparent outline-none w-full font-medium ${registerationFormik.errors.name  && registerationFormik.touched.name? "text-red-600":"text-gray-900" }`}
-                value={registerationFormik.values.name}
-                onChange={registerationFormik.handleChange} 
-                onBlur={registerationFormik.handleBlur}
-              />
-              <TbXboxX  className={`text-2xl ${registerationFormik.errors.name && registerationFormik.touched.name ? "text-red-600 visible":"hidden " }`} />
+      </form>
 
-            </div>
-            {registerationFormik.errors.name  && registerationFormik.touched.name? <div className=" mb-4 text-sm text-red-600  dark:bg-gray-800 dark:text-red-400" role="alert">
-            <span className="font-medium">{registerationFormik.errors.name}</span>
-             </div> : ''}
-
-           
-            <div className="flex items-center w-80 bg-gray-200 rounded-full px-4 py-3 mb-4">
-              <MdEmail className="text-gray-400 mr-3" />
-              <input
-                 name="email"
-                id="email"
-                type="email"
-                placeholder="Email"
-                className={`bg-transparent outline-none w-full font-medium ${registerationFormik.errors.email  && registerationFormik.touched.email? "text-red-600":"text-gray-900" }`}
-                value={registerationFormik.values.email}
-                onChange={registerationFormik.handleChange} 
-                onBlur={registerationFormik.handleBlur}
-              />
-              <TbXboxX  className={`text-2xl ${registerationFormik.errors.email && registerationFormik.touched.email ? "text-red-600 visible":"hidden " }`} />
-            </div>
-            {registerationFormik.errors.email  && registerationFormik.touched.email? <div className=" mb-4 text-sm text-red-600  dark:bg-gray-800 dark:text-red-400" role="alert">
-            <span className="font-medium">{registerationFormik.errors.email}</span>
-             </div> : ''}
-           
-            
-            <div className="flex items-center w-80 bg-gray-200 rounded-full px-4 py-3 mb-4">
-              <FaLock className="text-gray-400 mr-3" />
-              <input
-                name="password"
-                id="password"
-                type="password"
-                placeholder="Password"
-                className={`bg-transparent outline-none w-full font-medium ${registerationFormik.errors.password  && registerationFormik.touched.password? "text-red-600":"text-gray-900" }`}
-                value={registerationFormik.values.password}
-                onChange={registerationFormik.handleChange} 
-                onBlur={registerationFormik.handleBlur}
-              />
-              <TbXboxX  className={`text-2xl ${registerationFormik.errors.password && registerationFormik.touched.password ? "text-red-600 visible":"hidden " }`} />
-            </div>
-            {registerationFormik.errors.password  && registerationFormik.touched.password? <div className=" mb-4 text-sm text-red-600  dark:bg-gray-800 dark:text-red-400" role="alert">
-            <span className="font-medium">{registerationFormik.errors.password}</span>
-             </div> : ''}
-           
-            <div className="flex items-center w-80 bg-gray-200 rounded-full px-4 py-3 mb-4">
-              <FaLock className="text-gray-400 mr-3" />
-              <input
-                name="rePassword"
-                id="rePassword"
-                type="password"
-                placeholder="Confirm Password"
-                className={`bg-transparent outline-none w-full font-medium ${registerationFormik.errors.rePassword  && registerationFormik.touched.rePassword? "text-red-600":"text-gray-900" }`}
-                value={registerationFormik.values.rePassword}
-                onChange={registerationFormik.handleChange} 
-                onBlur={registerationFormik.handleBlur}
-              />
-              <TbXboxX  className={`text-2xl ${registerationFormik.errors.rePassword && registerationFormik.touched.rePassword ? "text-red-600 visible":"hidden " }`} />
-            </div>
-            {registerationFormik.errors.rePassword  && registerationFormik.touched.rePassword? <div className=" mb-4 text-sm text-red-600  dark:bg-gray-800 dark:text-red-400" role="alert">
-            <span className="font-medium">{registerationFormik.errors.rePassword}</span>
-             </div> : ''}
-            
-            <div className="flex items-center w-80 bg-gray-200 rounded-full px-4 py-3 mb-4">
-              <FaPhoneAlt  className="text-gray-400 mr-3" />
-              <input
-                name="phone"
-                id="phone"
-                type="tel"
-                placeholder="Phone"
-                className={`bg-transparent outline-none w-full font-medium ${registerationFormik.errors.phone  && registerationFormik.touched.phone? "text-red-600":"text-gray-900" }`}
-                value={registerationFormik.values.phone}
-                onChange={registerationFormik.handleChange} 
-                onBlur={registerationFormik.handleBlur}
-              />
-              <TbXboxX  className={`text-2xl ${registerationFormik.errors.phone && registerationFormik.touched.phone ? "text-red-600 visible":"hidden " }`} />
-            </div>
-            {registerationFormik.errors.phone  && registerationFormik.touched.phone? <div className=" mb-4 text-sm text-red-600  dark:bg-gray-800 dark:text-red-400" role="alert">
-            <span className="font-medium">{registerationFormik.errors.phone}</span>
-             </div> : ''}
-          <div className='w-full text-center'>
-          <button className="w-40 h-12 rounded-full bg-black text-white font-semibold hover:bg-gray-800 duration-200 text-center"
-              
-              >
-                Sign Up
-              </button>
-          </div>
-           
-        </form>
-           
-           
-          </div>
-    
-
-    </>
+      <div className="mt-8 pt-6 border-t border-neutral-200/80 text-center">
+        <p className="text-xs text-neutral-500 font-medium">
+          Already an authorized member?{" "}
+          <button
+            type="button"
+            onClick={() => {
+              if (setIsSignUp) setIsSignUp(false);
+            }}
+            className="font-extrabold text-[#111111] hover:text-black underline tracking-tight transition-colors ml-1 cursor-pointer"
+          >
+            Sign In to VELORA
+          </button>
+        </p>
+      </div>
+    </motion.div>
+  );
 }

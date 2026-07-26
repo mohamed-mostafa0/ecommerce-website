@@ -7,15 +7,12 @@ export default function Layout() {
   return <>
   
   <div className="min-h-[1300px] flex flex-col">
-      {/* Navbar */}
       <Navbar />
 
-      {/* Main Content */}
       <main className="flex-grow">
-        <Outlet /> {/* or your Routes go here */}
+        <Outlet /> 
       </main>
 
-      {/* Footer */}
       <Footer />
     </div>
   
